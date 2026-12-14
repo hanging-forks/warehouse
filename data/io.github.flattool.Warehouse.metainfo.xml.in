@@ -71,6 +71,14 @@
 		</screenshot>
 	</screenshots>
 	<releases>
+		<release version="2.3.0" date="2026-12-15">
+			<description translate="no">
+				<p>Changes</p>
+				<ul>
+					<li>Updated to GNOME 51 GTK Technologies</li>
+				</ul>
+			</description>
+		</release>
 		<release version="2.2.0" date="2026-1-17">
 			<description translate="no">
 				<p>Changes</p>
