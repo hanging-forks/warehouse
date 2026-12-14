@@ -1,0 +1,54 @@
+name: 🚀 Release
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    name: Build flatpak and create release
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install APT dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+
+      - name: Add Flathub remote
+        run: |
+          curl -fsSL -o flathub.gpg https://dl.flathub.org/repo/flathub.gpg
+          sudo flatpak remote-add --if-not-exists --gpg-import=flathub.gpg flathub https://dl.flathub.org/repo/
+
+      - name: Check tag matches version
+        run: |
+          VERSION=$(grep -oP "version: '\K[^']+" meson.build | head -1)
+          echo "Tag: ${GITHUB_REF_NAME}, version: ${VERSION}"
+          test "$GITHUB_REF_NAME" = "$VERSION"
+
+      - name: Install GNOME runtime and SDK
+        run: |
+          RT_VERSION=$(python3 -c "import json; print(json.load(open('build-aux/io.github.flattool.Warehouse.json'))['runtime-version'])")
+          sudo flatpak install -y flathub "org.gnome.Sdk//$RT_VERSION" "org.gnome.Platform//$RT_VERSION"
+
+      - name: Build flatpak
+        run: |
+          flatpak-builder --force-clean --repo=repo build ./build-aux/io.github.flattool.Warehouse.json
+
+      - name: Create flatpak bundle
+        run: flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo repo ./io.github.flattool.Warehouse.flatpak io.github.flattool.Warehouse
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: io.github.flattool.Warehouse.flatpak
+          generate_release_notes: true
